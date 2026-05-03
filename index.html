@@ -1,0 +1,295 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  LayoutDashboard, 
+  Library, 
+  Heart, 
+  TrendingUp, 
+  PlusCircle, 
+  Search, 
+  DollarSign, 
+  Star, 
+  Package,
+  X,
+  ChevronRight,
+  Trash2,
+  Info,
+  ExternalLink,
+  Calendar,
+  Tag
+} from 'lucide-react';
+
+const App = () => {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  const [collections, setCollections] = useState([
+    { id: 1, name: '1962 復古相機', category: '相機', value: 15000, rating: 4.5, date: '2023-12-01', note: '保存良好，快門正常，附原廠皮套。' },
+    { id: 2, name: '噴火龍首刷閃卡', category: '卡片', value: 85000, rating: 5.0, date: '2024-01-15', note: 'PSA 10 鑑定等級，極具收藏價值。' },
+    { id: 3, name: '限量版黑膠唱片', category: '音樂', value: 4200, rating: 4.0, date: '2024-03-20', note: '披頭四限量版，側標完整。' },
+  ]);
+
+  const [wishlist] = useState([
+    { id: 101, name: '勞力士水鬼系列', category: '手錶', expectedPrice: 350000 },
+    { id: 102, name: '徠卡 M6', category: '相機', expectedPrice: 120000 },
+  ]);
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [newItem, setNewItem] = useState({ name: '', category: '', value: '', rating: '5', note: '' });
+  const [selectedItem, setSelectedItem] = useState(null);
+
+  const stats = useMemo(() => {
+    const totalValue = collections.reduce((acc, curr) => acc + Number(curr.value), 0);
+    const avgRating = collections.length > 0 
+      ? (collections.reduce((acc, curr) => acc + Number(curr.rating), 0) / collections.length).toFixed(1)
+      : 0;
+    const thisMonthCount = collections.filter(item => {
+      const date = new Date(item.date);
+      const now = new Date();
+      return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+    }).length;
+
+    return { totalValue, avgRating, thisMonthCount };
+  }, [collections]);
+
+  const filteredCollections = collections.filter(item => 
+    item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.category.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleAddItem = (e) => {
+    e.preventDefault();
+    const item = { ...newItem, id: Date.now(), date: new Date().toISOString().split('T')[0], value: Number(newItem.value) };
+    setCollections([item, ...collections]);
+    setIsModalOpen(false);
+    setNewItem({ name: '', category: '', value: '', rating: '5', note: '' });
+  };
+
+  const handleDeleteItem = (id, e) => {
+    e.stopPropagation();
+    setCollections(collections.filter(item => item.id !== id));
+    if (selectedItem?.id === id) setSelectedItem(null);
+  };
+
+  return (
+    <div className="flex h-screen bg-[#FDFCFD] text-[#5A5052] overflow-hidden font-sans">
+      {/* 側邊導覽列 */}
+      <aside className="w-64 bg-white border-r border-[#F3EBEB] flex flex-col z-30">
+        <div className="p-8">
+          <h1 className="text-xl font-bold text-[#5A5052] flex items-center gap-2 tracking-tight">
+            <div className="w-8 h-8 bg-[#FCC5CC]/20 rounded-lg flex items-center justify-center">
+                <Package size={18} className="text-[#FCC5CC]" />
+            </div>
+            珍藏管理員
+          </h1>
+        </div>
+        
+        <nav className="flex-1 px-6 space-y-2">
+          <NavItem active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} icon={<LayoutDashboard size={18} />} label="控制面板" />
+          <NavItem active={activeTab === 'collection'} onClick={() => setActiveTab('collection')} icon={<Library size={18} />} label="我的收藏" />
+          <NavItem active={activeTab === 'wishlist'} onClick={() => setActiveTab('wishlist')} icon={<Heart size={18} />} label="願望清單" />
+          <NavItem active={activeTab === 'analysis'} onClick={() => setActiveTab('analysis')} icon={<TrendingUp size={18} />} label="價值分析" />
+        </nav>
+
+        <div className="p-6">
+          <button 
+            onClick={() => setIsModalOpen(true)}
+            className="w-full py-2.5 px-4 bg-[#FCC5CC] hover:bg-[#FBAAB5] text-white rounded-lg text-sm font-medium transition-all shadow-sm active:scale-95"
+          >
+            + 新增收藏
+          </button>
+        </div>
+      </aside>
+
+      <main className="flex-1 overflow-y-auto">
+        <header className="bg-white/80 backdrop-blur-sm border-b border-[#F3EBEB] px-10 py-5 sticky top-0 z-20 flex justify-between items-center">
+          <div className="relative w-80">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#D1C2C4]" size={16} />
+            <input 
+              type="text" 
+              placeholder="搜尋名稱或分類..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 bg-[#F9F7F7] border-none rounded-full text-sm outline-none focus:ring-1 focus:ring-[#FCC5CC]/50 transition-all"
+            />
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#FCC5CC]/10 border border-[#FCC5CC]/20 flex items-center justify-center text-[#FCC5CC] text-xs font-bold">
+              C
+            </div>
+          </div>
+        </header>
+
+        <div className="p-10 max-w-6xl mx-auto w-full">
+          {activeTab === 'dashboard' ? (
+            <div className="space-y-10 animate-in fade-in duration-500">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <StatCard title="估計總價值" value={`$${stats.totalValue.toLocaleString()}`} bgColor="bg-white" iconColor="text-[#FCC5CC]" />
+                <StatCard title="本月新增" value={stats.thisMonthCount} bgColor="bg-white" iconColor="text-[#FCC5CC]" />
+                <StatCard title="平均評分" value={stats.avgRating} bgColor="bg-white" iconColor="text-[#FCC5CC]" />
+              </div>
+
+              <div className="bg-white rounded-2xl border border-[#F3EBEB] overflow-hidden shadow-sm">
+                <div className="px-8 py-5 border-b border-[#F3EBEB] flex justify-between items-center">
+                  <h3 className="font-bold text-[#5A5052]">最近新增項目</h3>
+                  <button onClick={() => setActiveTab('collection')} className="text-[#FCC5CC] text-xs font-semibold hover:text-[#FBAAB5] transition-colors">查看全部</button>
+                </div>
+                <div className="divide-y divide-[#F9F7F7]">
+                  {collections.slice(0, 3).map(item => (
+                    <div key={item.id} className="px-8 py-4 flex items-center justify-between hover:bg-[#FDFCFD] transition-colors">
+                      <div className="flex items-center gap-4">
+                        <div className="w-8 h-8 bg-[#FCC5CC]/5 rounded-md flex items-center justify-center text-[#FCC5CC]"><Package size={16} /></div>
+                        <p className="text-sm font-medium">{item.name}</p>
+                      </div>
+                      <p className="text-sm font-bold text-[#FCC5CC]">${item.value.toLocaleString()}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : activeTab === 'collection' ? (
+            <div className="space-y-8 animate-in fade-in duration-500">
+              <div className="flex justify-between items-end">
+                <div>
+                  <h2 className="text-xl font-bold text-[#5A5052]">收藏總覽</h2>
+                  <p className="text-[#A6868A] text-xs mt-1">目前共有 {collections.length} 個收藏項目</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredCollections.map(item => (
+                  <div 
+                    key={item.id} 
+                    className="group bg-white rounded-xl border border-[#F3EBEB] p-6 hover:shadow-md hover:shadow-[#FCC5CC]/10 transition-all cursor-pointer"
+                    onClick={() => setSelectedItem(item)}
+                  >
+                    <div className="flex justify-between items-start mb-4">
+                      <span className="text-[10px] font-bold px-2 py-0.5 bg-[#FCC5CC]/10 text-[#FCC5CC] rounded uppercase tracking-wider">{item.category}</span>
+                      <button onClick={(e) => handleDeleteItem(item.id, e)} className="opacity-0 group-hover:opacity-100 p-1 text-[#D1C2C4] hover:text-[#FCC5CC] transition-all"><Trash2 size={14} /></button>
+                    </div>
+                    <h4 className="font-bold text-[#5A5052] mb-1">{item.name}</h4>
+                    <p className="text-xs text-[#D1C2C4] mb-4 flex items-center gap-1"><Calendar size={12} /> {item.date}</p>
+                    <div className="flex justify-between items-end pt-4 border-t border-[#F9F7F7]">
+                      <span className="text-lg font-bold text-[#FCC5CC]">${item.value.toLocaleString()}</span>
+                      <div className="flex items-center gap-0.5 text-xs text-orange-300 font-bold">
+                        <Star size={12} className="fill-orange-300" /> {item.rating}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : activeTab === 'wishlist' ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in">
+                {wishlist.map(item => (
+                    <div key={item.id} className="bg-white p-6 rounded-xl border border-[#F3EBEB] hover:border-[#FCC5CC]/30 transition-all">
+                        <Heart size={18} className="text-[#FCC5CC] fill-[#FCC5CC]/20 mb-4" />
+                        <h4 className="font-bold text-[#5A5052]">{item.name}</h4>
+                        <p className="text-xs text-[#A6868A] mb-4">{item.category}</p>
+                        <p className="text-sm font-bold text-[#FCC5CC]">${item.expectedPrice.toLocaleString()}</p>
+                    </div>
+                ))}
+            </div>
+          ) : (
+            <div className="bg-white p-10 rounded-2xl border border-[#F3EBEB] text-center animate-in fade-in">
+              <div className="w-16 h-16 bg-[#FCC5CC]/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <TrendingUp size={24} className="text-[#FCC5CC]" />
+              </div>
+              <p className="text-[#A6868A] text-sm italic">正在分析您的收藏資產...</p>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* 側邊詳情 */}
+      {selectedItem && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="absolute inset-0 bg-[#5A5052]/5 backdrop-blur-[2px]" onClick={() => setSelectedItem(null)}></div>
+          <div className="relative w-96 bg-white h-full shadow-2xl border-l border-[#F3EBEB] p-10 animate-in slide-in-from-right duration-300">
+            <button onClick={() => setSelectedItem(null)} className="absolute top-6 right-6 p-2 text-[#D1C2C4] hover:text-[#FCC5CC]"><X size={20} /></button>
+            <div className="space-y-8 mt-10">
+              <div className="w-20 h-20 bg-[#FCC5CC]/5 rounded-2xl flex items-center justify-center text-[#FCC5CC] mb-6 mx-auto shadow-inner"><Package size={32} /></div>
+              <div className="text-center">
+                <h3 className="text-xl font-bold text-[#5A5052]">{selectedItem.name}</h3>
+                <p className="text-xs text-[#FCC5CC] mt-2 font-bold tracking-widest uppercase">{selectedItem.category}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4 py-6 border-y border-[#F9F7F7]">
+                <div>
+                    <p className="text-[10px] text-[#D1C2C4] font-bold uppercase mb-1">價值</p>
+                    <p className="text-lg font-bold text-[#FCC5CC]">${selectedItem.value.toLocaleString()}</p>
+                </div>
+                <div>
+                    <p className="text-[10px] text-[#D1C2C4] font-bold uppercase mb-1">評分</p>
+                    <p className="text-lg font-bold text-orange-300 flex items-center gap-1"><Star size={16} className="fill-orange-300" /> {selectedItem.rating}</p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <p className="text-[10px] text-[#D1C2C4] font-bold uppercase">描述備註</p>
+                <p className="text-sm leading-relaxed text-[#5A5052] opacity-80 italic">{selectedItem.note || '收藏家尚未添加備註。'}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 新增彈窗 */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+          <div className="absolute inset-0 bg-[#5A5052]/10 backdrop-blur-sm" onClick={() => setIsModalOpen(false)}></div>
+          <div className="relative bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden animate-in zoom-in duration-200 border border-[#FCC5CC]/20">
+            <div className="p-8 space-y-6">
+              <h2 className="text-lg font-bold text-[#5A5052] border-l-4 border-[#FCC5CC] pl-4">新增收藏品</h2>
+              <div className="space-y-4">
+                <input 
+                  type="text" placeholder="收藏品名稱" 
+                  className="w-full p-3 bg-[#F9F7F7] border-none rounded-xl text-sm outline-none focus:ring-1 focus:ring-[#FCC5CC]"
+                  value={newItem.name} onChange={(e) => setNewItem({...newItem, name: e.target.value})}
+                />
+                <div className="grid grid-cols-2 gap-4">
+                  <input 
+                    type="text" placeholder="類別" 
+                    className="p-3 bg-[#F9F7F7] border-none rounded-xl text-sm outline-none focus:ring-1 focus:ring-[#FCC5CC]"
+                    value={newItem.category} onChange={(e) => setNewItem({...newItem, category: e.target.value})}
+                  />
+                  <input 
+                    type="number" placeholder="價值" 
+                    className="p-3 bg-[#F9F7F7] border-none rounded-xl text-sm outline-none focus:ring-1 focus:ring-[#FCC5CC]"
+                    value={newItem.value} onChange={(e) => setNewItem({...newItem, value: e.target.value})}
+                  />
+                </div>
+              </div>
+              <button 
+                onClick={handleAddItem}
+                className="w-full py-3 bg-[#FCC5CC] hover:bg-[#FBAAB5] text-white rounded-xl font-bold text-sm shadow-md transition-all active:scale-[0.98]"
+              >
+                確認新增
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const NavItem = ({ icon, label, active, onClick }) => (
+  <button 
+    onClick={onClick}
+    className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${
+      active 
+        ? 'bg-[#FCC5CC]/10 text-[#FCC5CC] font-bold' 
+        : 'text-[#D1C2C4] hover:text-[#FCC5CC] hover:bg-[#FCC5CC]/5'
+    }`}
+  >
+    {icon}
+    <span className="text-sm">{label}</span>
+  </button>
+);
+
+const StatCard = ({ title, value, bgColor, iconColor }) => (
+  <div className={`${bgColor} p-8 rounded-2xl border border-[#F3EBEB] transition-all hover:border-[#FCC5CC]/30 shadow-sm`}>
+    <p className="text-[10px] font-bold text-[#D1C2C4] uppercase tracking-widest mb-2">{title}</p>
+    <h4 className={`text-2xl font-bold ${iconColor}`}>{value}</h4>
+  </div>
+);
+
+export default App;
